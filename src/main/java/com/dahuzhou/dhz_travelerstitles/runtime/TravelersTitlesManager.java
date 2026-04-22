@@ -14,6 +14,7 @@ import net.minecraft.util.math.BlockPos;
 
 import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.stream.Collectors;
 
 public final class TravelersTitlesManager {
 	private static final TravelersTitlesManager INSTANCE = new TravelersTitlesManager();
@@ -47,6 +48,44 @@ public final class TravelersTitlesManager {
 
 	public void save() {
 		TravelersTitlesConfigIO.save(this.config);
+	}
+
+	public List<TravelersTitlesConfig.RegionDefinition> getRegionsAt(Identifier dimensionId, BlockPos pos) {
+		if (dimensionId == null || pos == null) return List.of();
+
+		ArrayList<TravelersTitlesConfig.RegionDefinition> out = new ArrayList<>();
+		String dim = dimensionId.toString();
+		for (TravelersTitlesConfig.RegionDefinition region : config.regions.values()) {
+			if (region == null || region.dimension == null) continue;
+			if (!dim.equals(region.dimension)) continue;
+			RegionBox box = new RegionBox(region.minX, region.minY, region.minZ, region.maxX, region.maxY, region.maxZ);
+			if (box.contains(pos)) {
+				out.add(region);
+			}
+		}
+
+		out.sort(Comparator.comparing(r -> r.regionId == null ? "" : r.regionId));
+		return out;
+	}
+
+	public List<TravelersTitlesConfig.RegionDefinition> getRegionsByTitleId(String titleId) {
+		String clean = sanitizeId(titleId);
+		if (clean.isEmpty()) return List.of();
+
+		ArrayList<TravelersTitlesConfig.RegionDefinition> out = new ArrayList<>();
+		for (TravelersTitlesConfig.RegionDefinition region : config.regions.values()) {
+			if (region == null || region.titleId == null) continue;
+			if (clean.equals(region.titleId)) out.add(region);
+		}
+		out.sort(Comparator.comparing(r -> r.regionId == null ? "" : r.regionId));
+		return out;
+	}
+
+	public List<TravelersTitlesConfig.TitleDefinition> listTitlesSorted() {
+		return config.titles.values().stream()
+				.filter(Objects::nonNull)
+				.sorted(Comparator.comparing(t -> t.id == null ? "" : t.id))
+				.collect(Collectors.toList());
 	}
 
 	public void onEndServerTick(MinecraftServer server) {
