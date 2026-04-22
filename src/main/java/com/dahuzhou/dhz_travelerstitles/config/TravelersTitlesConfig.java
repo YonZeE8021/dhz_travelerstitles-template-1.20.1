@@ -9,6 +9,12 @@ public class TravelersTitlesConfig {
 	public int configVersion = 1;
 
 	/**
+	 * Client-side UI settings (mirrors Travelers-Titles' configurable renderer options).
+	 * In multiplayer, each client uses its own local config values.
+	 */
+	public Ui ui = new Ui();
+
+	/**
 	 * Key: title ID
 	 */
 	public Map<String, TitleDefinition> titles = new HashMap<>();
@@ -57,6 +63,29 @@ public class TravelersTitlesConfig {
 
 		public RegionDefinition() {
 		}
+	}
+
+	public static class Ui {
+		public boolean enabled = true;
+		public int textFadeInTime = 10;
+		public int textDisplayTime = 50;
+		public int textFadeOutTime = 10;
+		public String textColor = "ffffff";
+		public double textSize = 2.1;
+		public boolean renderShadow = true;
+		public int textYOffset = -33;
+		public int textXOffset = 0;
+		public boolean centerText = true;
+
+		// Subtitle settings (TT has code but doesn't actively use it; kept for full parity)
+		public boolean subtitleEnabled = true;
+		public double subtitleTextSize = 1.3;
+		public int subtitleTextYOffset = -35;
+		public int subtitleBackdropYOffset = 5;
+
+		// Backdrop settings (TT uses fixed yOffset -10 and window background color)
+		public boolean backdropEnabled = true;
+		public int backdropYOffset = -10;
 	}
 }
 

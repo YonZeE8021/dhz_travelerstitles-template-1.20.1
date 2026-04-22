@@ -1,6 +1,7 @@
 package com.dahuzhou.dhz_travelerstitles.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.dahuzhou.dhz_travelerstitles.config.TravelersTitlesConfig;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
@@ -12,18 +13,50 @@ public final class DhzTitleRenderer {
 	private Text subtitle;
 	private int timer;
 
-	// Match Travelers-Titles feel (simple, centered, scaled, fade-in/out, backdrop)
-	private final int fadeInTicks = 10;
-	private final int displayTicks = 50;
-	private final int fadeOutTicks = 10;
-	private final int colorRgb = 0xFFFFFF;
-	private final boolean shadow = true;
-	private final float scale = 2.1f;
-	private final int xOffset = 0;
-	private final int yOffset = -33;
-	private final boolean centered = true;
+	// Configurable (mirrors Travelers-Titles defaults & options)
+	private boolean enabled = true;
+	private int fadeInTicks = 10;
+	private int displayTicks = 50;
+	private int fadeOutTicks = 10;
+	private int colorRgb = 0xFFFFFF;
+	private boolean shadow = true;
+	private float scale = 2.1f;
+	private int xOffset = 0;
+	private int yOffset = -33;
+	private boolean centered = true;
+
+	private boolean subtitleEnabled = true;
+	private float subtitleScale = 1.3f;
+	private int subtitleTextYOffset = -35;
+	private int subtitleBackdropYOffset = 5;
+
+	private boolean backdropEnabled = true;
+	private int backdropYOffset = -10;
+
+	public void updateFromConfig(TravelersTitlesConfig.Ui ui) {
+		if (ui == null) return;
+		this.enabled = ui.enabled;
+		this.fadeInTicks = ui.textFadeInTime;
+		this.displayTicks = ui.textDisplayTime;
+		this.fadeOutTicks = ui.textFadeOutTime;
+		this.colorRgb = parseRgb(ui.textColor, 0xFFFFFF);
+		this.shadow = ui.renderShadow;
+		this.scale = (float) ui.textSize;
+		this.xOffset = ui.textXOffset;
+		this.yOffset = ui.textYOffset;
+		this.centered = ui.centerText;
+
+		this.subtitleEnabled = ui.subtitleEnabled;
+		this.subtitleScale = (float) ui.subtitleTextSize;
+		this.subtitleTextYOffset = ui.subtitleTextYOffset;
+		this.subtitleBackdropYOffset = ui.subtitleBackdropYOffset;
+
+		this.backdropEnabled = ui.backdropEnabled;
+		this.backdropYOffset = ui.backdropYOffset;
+	}
 
 	public void displayTitle(Text title, Text subtitle) {
+		if (!enabled) return;
 		this.title = title;
 		this.timer = fadeInTicks + displayTicks + fadeOutTicks;
 		if (subtitle != null) {
@@ -79,22 +112,25 @@ public final class DhzTitleRenderer {
 		int drawX = centered ? (xOffset + (-titleWidth / 2)) : xOffset;
 		int drawY = yOffset;
 
-		// Travelers-Titles draws backdrop at a fixed yOffset (-10) relative to centered origin, not at title y.
-		drawBackdropCentered(ctx, -10, titleWidth, argb);
+		// Travelers-Titles draws backdrop at a fixed yOffset relative to centered origin.
+		if (backdropEnabled) {
+			drawBackdropCentered(ctx, backdropYOffset, titleWidth, argb);
+		}
 		ctx.drawText(font, title, drawX, drawY, argb, shadow);
 
 		ctx.getMatrices().pop();
 
 		// Subtitle (optional)
-		if (subtitle != null) {
+		if (subtitleEnabled && subtitle != null) {
 			ctx.getMatrices().push();
-			float subScale = 1.3f;
-			ctx.getMatrices().scale(subScale, subScale, subScale);
+			ctx.getMatrices().scale(subtitleScale, subtitleScale, subtitleScale);
 			int subWidth = font.getWidth(subtitle);
 			int subX = centered ? (-subWidth / 2) : 0;
-			int subY = -35; // match Travelers-Titles fixed subtitle y
+			int subY = subtitleTextYOffset;
 			int subArgb = 0xFFFFFF | alpha;
-			drawBackdropCentered(ctx, 5, subWidth, subArgb);
+			if (backdropEnabled) {
+				drawBackdropCentered(ctx, subtitleBackdropYOffset, subWidth, subArgb);
+			}
 			ctx.drawText(font, subtitle, subX, subY, subArgb, shadow);
 			ctx.getMatrices().pop();
 		}
@@ -113,6 +149,22 @@ public final class DhzTitleRenderer {
 		int xOffset = -width / 2;
 		int multiplied = multiplyArgb32(textBackgroundColor, argbTextColor);
 		ctx.fill(xOffset - 2, yOffset - 2, xOffset + width + 2, yOffset + 9 + 2, multiplied);
+	}
+
+	/**
+	 * Matches Travelers-Titles behavior: parse hex RGB string (e.g. "ffffff").
+	 */
+	private static int parseRgb(String hex, int fallbackRgb) {
+		if (hex == null) return fallbackRgb;
+		String s = hex.trim();
+		if (s.startsWith("#")) s = s.substring(1);
+		if (s.startsWith("0x") || s.startsWith("0X")) s = s.substring(2);
+		if (s.isEmpty()) return fallbackRgb;
+		try {
+			return (int) Long.parseLong(s, 16) & 0xFFFFFF;
+		} catch (Exception ignored) {
+			return fallbackRgb;
+		}
 	}
 
 	/**

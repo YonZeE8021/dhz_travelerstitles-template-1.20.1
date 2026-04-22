@@ -1,6 +1,8 @@
 package com.dahuzhou.dhz_travelerstitles.client;
 
 import com.dahuzhou.dhz_travelerstitles.DHZ_TravelersTitles;
+import com.dahuzhou.dhz_travelerstitles.config.TravelersTitlesConfig;
+import com.dahuzhou.dhz_travelerstitles.config.TravelersTitlesConfigIO;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -13,6 +15,9 @@ public class DHZ_TravelersTitlesClient implements ClientModInitializer {
 
 	@Override
 	public void onInitializeClient() {
+		TravelersTitlesConfig cfg = TravelersTitlesConfigIO.loadOrCreateDefault();
+		TITLE_RENDERER.updateFromConfig(cfg.ui);
+
 		ClientPlayNetworking.registerGlobalReceiver(DHZ_TravelersTitles.SHOW_TITLE_PACKET_ID, (client, handler, buf, responseSender) -> {
 			String title = buf.readString(32767);
 			String subtitle = buf.readString(32767);
