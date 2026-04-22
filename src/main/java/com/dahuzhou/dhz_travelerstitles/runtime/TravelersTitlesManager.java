@@ -3,9 +3,8 @@ package com.dahuzhou.dhz_travelerstitles.runtime;
 import com.dahuzhou.dhz_travelerstitles.DHZ_TravelersTitles;
 import com.dahuzhou.dhz_travelerstitles.config.TravelersTitlesConfig;
 import com.dahuzhou.dhz_travelerstitles.config.TravelersTitlesConfigIO;
-import net.minecraft.network.packet.s2c.play.SubtitleS2CPacket;
-import net.minecraft.network.packet.s2c.play.TitleFadeS2CPacket;
-import net.minecraft.network.packet.s2c.play.TitleS2CPacket;
+import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
@@ -191,13 +190,10 @@ public final class TravelersTitlesManager {
 	}
 
 	private static void showTitle(ServerPlayerEntity player, String titleText, String subtitleText) {
-		Text title = Text.literal(titleText == null ? "" : titleText);
-		player.networkHandler.sendPacket(new TitleFadeS2CPacket(10, 60, 10));
-		player.networkHandler.sendPacket(new TitleS2CPacket(title));
-
-		if (subtitleText != null && !subtitleText.isBlank()) {
-			player.networkHandler.sendPacket(new SubtitleS2CPacket(Text.literal(subtitleText)));
-		}
+		var buf = PacketByteBufs.create();
+		buf.writeString(titleText == null ? "" : titleText);
+		buf.writeString(subtitleText == null ? "" : subtitleText);
+		ServerPlayNetworking.send(player, DHZ_TravelersTitles.SHOW_TITLE_PACKET_ID, buf);
 	}
 
 	public String createTitle(String id, String displayName, String subtitle) {

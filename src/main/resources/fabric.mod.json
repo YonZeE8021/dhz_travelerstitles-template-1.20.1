@@ -18,6 +18,9 @@
 		"main": [
 			"com.dahuzhou.dhz_travelerstitles.DHZ_TravelersTitles"
 		],
+		"client": [
+			"com.dahuzhou.dhz_travelerstitles.client.DHZ_TravelersTitlesClient"
+		],
 		"fabric-datagen": [
 			"com.dahuzhou.dhz_travelerstitles.DHZ_TravelersTitlesDataGenerator"
 		]
