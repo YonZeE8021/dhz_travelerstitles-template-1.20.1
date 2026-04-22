@@ -11,6 +11,7 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
 
 import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
@@ -98,8 +99,11 @@ public final class TravelersTitlesManager {
 		UUID uuid = player.getUuid();
 		PlayerState state = playerStates.computeIfAbsent(uuid, k -> new PlayerState());
 
+		Vec3d nowPos = player.getPos();
+		Vec3d prevPos = state.lastPos;
+		state.lastPos = nowPos;
+
 		BlockPos now = player.getBlockPos();
-		BlockPos prev = state.lastBlockPos;
 		state.lastBlockPos = now;
 
 		Identifier dimId = player.getWorld().getRegistryKey().getValue();
@@ -123,11 +127,11 @@ public final class TravelersTitlesManager {
 			// validate entry direction if configured.
 			boolean isNewEntryToThisTitle = !Objects.equals(state.lastActiveTitleId, candidateTitleId);
 			if (isNewEntryToThisTitle && hasEntryDirectionConstraint(region)) {
-				if (prev == null) {
+				if (prevPos == null) {
 					// First tick seen; avoid surprising triggers if direction is constrained.
 					continue;
 				}
-				if (!directionMatches(box, prev, now, region.entryDirections)) {
+				if (!directionMatches(box, prevPos, nowPos, region.entryDirections)) {
 					continue;
 				}
 			}
@@ -169,9 +173,10 @@ public final class TravelersTitlesManager {
 		return region.entryDirections != null && !region.entryDirections.isEmpty();
 	}
 
-	private static boolean directionMatches(RegionBox box, BlockPos prev, BlockPos now, List<String> configuredDirections) {
+	private static boolean directionMatches(RegionBox box, Vec3d prevPos, Vec3d nowPos, List<String> configuredDirections) {
 		// Only check direction if prev was outside and now is inside.
-		if (box.contains(prev)) return true;
+		if (box.contains(prevPos)) return false;
+		if (!box.contains(nowPos)) return false;
 
 		Set<EntryDirection> allowed = new HashSet<>();
 		for (String s : configuredDirections) {
@@ -180,7 +185,7 @@ public final class TravelersTitlesManager {
 		if (allowed.isEmpty()) return true;
 
 		for (EntryDirection dir : allowed) {
-			if (box.cameFrom(dir, prev)) return true;
+			if (box.cameFrom(dir, prevPos, nowPos)) return true;
 		}
 		return false;
 	}
@@ -307,6 +312,7 @@ public final class TravelersTitlesManager {
 	}
 
 	private static final class PlayerState {
+		Vec3d lastPos;
 		BlockPos lastBlockPos;
 		String lastActiveTitleId;
 		String lastActiveRegionId;
