@@ -14,28 +14,28 @@ public final class DhzTitleRenderer {
 
 	// Match Travelers-Titles feel (simple, centered, scaled, fade-in/out, backdrop)
 	private final int fadeInTicks = 10;
-	private final int displayTicks = 60;
+	private final int displayTicks = 50;
 	private final int fadeOutTicks = 10;
 	private final int colorRgb = 0xFFFFFF;
 	private final boolean shadow = true;
-	private final float scale = 2.0f;
+	private final float scale = 2.1f;
 	private final int xOffset = 0;
-	private final int yOffset = -20;
+	private final int yOffset = -33;
 	private final boolean centered = true;
 
 	public void displayTitle(Text title, Text subtitle) {
 		this.title = title;
-		this.subtitle = subtitle;
 		this.timer = fadeInTicks + displayTicks + fadeOutTicks;
+		if (subtitle != null) {
+			this.subtitle = subtitle;
+		}
 	}
 
 	public void tick() {
 		if (timer > 0) {
-			timer--;
+			--timer;
 			if (timer <= 0) {
-				timer = 0;
-				title = null;
-				subtitle = null;
+				clearTimer();
 			}
 		}
 	}
@@ -79,7 +79,8 @@ public final class DhzTitleRenderer {
 		int drawX = centered ? (xOffset + (-titleWidth / 2)) : xOffset;
 		int drawY = yOffset;
 
-		drawBackdrop(ctx, drawX, drawY, titleWidth, argb);
+		// Travelers-Titles draws backdrop at a fixed yOffset (-10) relative to centered origin, not at title y.
+		drawBackdropCentered(ctx, -10, titleWidth, argb);
 		ctx.drawText(font, title, drawX, drawY, argb, shadow);
 
 		ctx.getMatrices().pop();
@@ -91,9 +92,9 @@ public final class DhzTitleRenderer {
 			ctx.getMatrices().scale(subScale, subScale, subScale);
 			int subWidth = font.getWidth(subtitle);
 			int subX = centered ? (-subWidth / 2) : 0;
-			int subY = yOffset - 18;
+			int subY = -35; // match Travelers-Titles fixed subtitle y
 			int subArgb = 0xFFFFFF | alpha;
-			drawBackdrop(ctx, subX, subY, subWidth, subArgb);
+			drawBackdropCentered(ctx, 5, subWidth, subArgb);
 			ctx.drawText(font, subtitle, subX, subY, subArgb, shadow);
 			ctx.getMatrices().pop();
 		}
@@ -102,11 +103,39 @@ public final class DhzTitleRenderer {
 		ctx.getMatrices().pop();
 	}
 
-	private static void drawBackdrop(DrawContext ctx, int x, int y, int width, int argbTextColor) {
-		int bg = MinecraftClient.getInstance().options.getTextBackgroundColor(0.0F);
-		if (bg == 0) return;
-		// Slight padding, similar to Travelers-Titles
-		ctx.fill(x - 2, y - 2, x + width + 2, y + 9 + 2, bg);
+	private void clearTimer() {
+		timer = 0;
+	}
+
+	private static void drawBackdropCentered(DrawContext ctx, int yOffset, int width, int argbTextColor) {
+		int textBackgroundColor = MinecraftClient.getInstance().options.getTextBackgroundColor(0.0F);
+		if (textBackgroundColor == 0) return;
+		int xOffset = -width / 2;
+		int multiplied = multiplyArgb32(textBackgroundColor, argbTextColor);
+		ctx.fill(xOffset - 2, yOffset - 2, xOffset + width + 2, yOffset + 9 + 2, multiplied);
+	}
+
+	/**
+	 * Equivalent to Travelers-Titles' FastColor.ARGB32.multiply(bg, textColor).
+	 * Per-channel multiply in 0..255 space.
+	 */
+	private static int multiplyArgb32(int a, int b) {
+		int aA = (a >>> 24) & 0xFF;
+		int aR = (a >>> 16) & 0xFF;
+		int aG = (a >>> 8) & 0xFF;
+		int aB = (a) & 0xFF;
+
+		int bA = (b >>> 24) & 0xFF;
+		int bR = (b >>> 16) & 0xFF;
+		int bG = (b >>> 8) & 0xFF;
+		int bB = (b) & 0xFF;
+
+		int oA = (aA * bA) / 255;
+		int oR = (aR * bR) / 255;
+		int oG = (aG * bG) / 255;
+		int oB = (aB * bB) / 255;
+
+		return (oA << 24) | (oR << 16) | (oG << 8) | (oB);
 	}
 }
 
